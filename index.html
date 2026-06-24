@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Now Boarding · Flight XH-001</title>
+<meta name="description" content="A private journey, prepared for one passenger." />
+
+<meta property="og:title" content="Now Boarding · Flight XH-001" />
+<meta property="og:description" content="A private journey has been prepared for one passenger. Please proceed to the gate." />
+<meta property="og:type" content="website" />
+
+
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+<style>
+/* ============================== TOKENS ============================== */
+:root{
+  --navy:        #0A1A2F;   /* deep midnight */
+  --blue:        #102D52;   /* aviation blue */
+  --blue-soft:   #16365f;
+  --gold:        #D4AF37;   /* luxury accent */
+  --gold-soft:   #e7cf86;
+  --cloud:       #EAF4FF;   /* cloud white */
+  --ink-dim:     #9db3cf;   /* muted text on dark */
+  --ink-faint:   #5a708c;
+  --glass:       rgba(234,244,255,0.06);
+  --glass-line:  rgba(234,244,255,0.14);
+  --sunset-1:    #f7b27a;   /* muted, never neon */
+  --sunset-2:    #e98a86;
+  --sunset-3:    #b06a8f;
+
+  --serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --sans:  "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono:  ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+
+  --ease: cubic-bezier(.22,.61,.36,1);
+  --slow: cubic-bezier(.65,0,.35,1);
+}
+
+/* ============================== RESET ============================== */
+*{ margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html,body{ height:100%; }
+body{
+  font-family:var(--sans);
+  background:var(--navy);
+  color:var(--cloud);
+  overflow:hidden;
+  position:fixed; inset:0;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+button{ font-family:inherit; cursor:pointer; border:none; background:none; color:inherit; }
+:focus-visible{ outline:2px solid var(--gold); outline-offset:3px; border-radius:4px; }
+
+/* ============================== SKY (always behind) ============================== */
+#sky{ position:fixed; inset:0; z-index:0; }
+#sky canvas{ position:absolute; inset:0; width:100%; height:100%; display:block; }
+.sky-grad{
+  position:absolute; inset:0;
+  background:
+    radial-gradient(120% 80% at 50% -10%, #163a66 0%, var(--blue) 34%, var(--navy) 70%, #06101f 100%);
+  transition: background 1.6s var(--ease), opacity 1.6s var(--ease);
+}
+/* sunset wash used in later chapters */
+.sky-sunset{
+  position:absolute; inset:0; opacity:0; pointer-events:none;
+  background:
+    radial-gradient(140% 90% at 50% 118%,
+      var(--sunset-1) 0%, var(--sunset-2) 26%, var(--sunset-3) 46%, transparent 72%);
+  transition:opacity 2.2s var(--ease);
+}
+body.dusk .sky-sunset{ opacity:.85; }
+
+/* drifting clouds (cheap, GPU-friendly) */
+.cloud{
+  position:absolute; border-radius:50%;
+  background:radial-gradient(circle at 50% 45%, rgba(234,244,255,.10), rgba(234,244,255,0) 68%);
+  filter:blur(6px); will-change:transform; pointer-events:none;
+}
+
+/* ============================== STAGE / CHAPTERS ============================== */
+#stage{ position:fixed; inset:0; z-index:2; }
+.chapter{
+  position:absolute; inset:0;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  padding:max(26px, env(safe-area-inset-top) + 8px) 24px max(26px, env(safe-area-inset-bottom) + 8px);
+  text-align:center;
+  opacity:0; visibility:hidden; transform:translateY(14px) scale(.992);
+  transition:opacity .8s var(--ease), transform .8s var(--ease), visibility .8s;
+  overflow-y:auto;
+}
+.chapter.active{ opacity:1; visibility:visible; transform:none; }
+.chapter.leaving{ opacity:0; transform:translateY(-12px) scale(.99); }
+
+.wrap{ width:100%; max-width:430px; margin:auto; }
+
+/* reveal helper */
+.r{ opacity:0; transform:translateY(16px); transition:opacity .9s var(--ease), transform .9s var(--ease); }
+.chapter.active .r.in{ opacity:1; transform:none; }
+
+/* ============================== TYPE ============================== */
+.eyebrow{
+  font-family:var(--mono); font-size:.66rem; letter-spacing:.42em; text-transform:uppercase;
+  color:var(--gold); opacity:.9; margin-bottom:18px; padding-left:.42em;
+}
+h1{ font-family:var(--serif); font-weight:500; line-height:1.04; letter-spacing:.4px;
+    font-size:clamp(2.6rem,12vw,3.7rem); margin-bottom:16px; }
+h1 em{ font-style:italic; color:var(--gold-soft); }
+.lead{ font-size:1.02rem; line-height:1.65; color:var(--ink-dim); max-width:34ch; margin:0 auto; font-weight:300; }
+.big-serif{ font-family:var(--serif); font-weight:500; font-size:clamp(2rem,9vw,2.9rem); line-height:1.12; }
+.script-line{ font-family:var(--serif); font-style:italic; font-size:clamp(1.5rem,6.4vw,2rem);
+              line-height:1.4; color:var(--cloud); }
+
+/* ============================== BUTTONS ============================== */
+.btn{
+  display:inline-flex; align-items:center; gap:.6em; justify-content:center;
+  font-family:var(--mono); font-size:.74rem; letter-spacing:.28em; text-transform:uppercase;
+  padding:16px 30px; border-radius:100px; position:relative;
+  background:linear-gradient(180deg, var(--gold-soft), var(--gold));
+  color:#1a1304; font-weight:600;
+  box-shadow:0 8px 30px -8px rgba(212,175,55,.55), inset 0 1px 0 rgba(255,255,255,.4);
+  transition:transform .35s var(--ease), box-shadow .35s var(--ease), filter .35s;
+}
+.btn:active{ transform:scale(.96); }
+.btn.ghost{
+  background:var(--glass); color:var(--cloud); border:1px solid var(--glass-line);
+  box-shadow:none; backdrop-filter:blur(8px);
+}
+.btn.ghost:hover{ filter:none; }
+.btn .ar{ font-size:.9em; transition:transform .35s var(--ease); }
+@media (hover:hover){ .btn:hover .ar{ transform:translateX(4px); } }
+.btn-row{ display:flex; flex-direction:column; gap:14px; align-items:center; margin-top:34px; }
+
+/* tiny text link (the dignified, real exit) */
+.quiet-link{ display:inline-block; margin-top:20px; font-family:var(--sans); font-size:.8rem;
+  color:var(--ink-dim); text-decoration:underline; text-underline-offset:4px; opacity:.0;
+  transition:opacity .6s var(--ease); pointer-events:none; }
+.quiet-link.show{ opacity:.7; pointer-events:auto; }
+
+/* ============================== GLASS CARD / BOARDING PASS ============================== */
+.glass{
+  background:var(--glass); border:1px solid var(--glass-line); border-radius:22px;
+  backdrop-filter:blur(16px) saturate(120%); -webkit-backdrop-filter:blur(16px) saturate(120%);
+  box-shadow:0 30px 80px -40px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,255,255,.08);
+}
+.pass{ text-align:left; overflow:hidden; }
+.pass-top{ padding:20px 22px 16px; position:relative;
+  background:linear-gradient(180deg, rgba(22,54,95,.55), rgba(16,45,82,.15)); }
+.pass-airline{ display:flex; align-items:center; justify-content:space-between; margin-bottom:18px; }
+.logo{ font-family:var(--serif); font-style:italic; font-size:1.25rem; color:var(--gold-soft); letter-spacing:.5px; }
+.logo b{ font-style:normal; color:var(--cloud); font-weight:500; }
+.pass-class{ font-family:var(--mono); font-size:.58rem; letter-spacing:.24em; color:var(--gold);
+  border:1px solid var(--gold); padding:5px 9px; border-radius:6px; }
+.field{ margin-bottom:14px; }
+.field .k{ font-family:var(--mono); font-size:.56rem; letter-spacing:.24em; text-transform:uppercase; color:var(--ink-dim); }
+.field .v{ font-family:var(--serif); font-size:1.5rem; line-height:1.15; color:var(--cloud); margin-top:2px; }
+.field .v.sm{ font-size:1.12rem; }
+.pass-grid{ display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; }
+.pass-note{ font-size:.86rem; color:var(--ink-dim); line-height:1.5; font-weight:300;
+  border-top:1px dashed var(--glass-line); padding:14px 0 2px; margin-top:6px; }
+.perf{ position:relative; }
+.perf::before, .perf::after{ content:""; position:absolute; top:-9px; width:18px; height:18px;
+  border-radius:50%; background:var(--navy); }
+.perf::before{ left:-9px; } .perf::after{ right:-9px; }
+.pass-bot{ padding:16px 22px 20px; border-top:1px dashed var(--glass-line);
+  display:flex; align-items:center; justify-content:space-between; gap:14px; }
+.barcode{ display:flex; gap:2px; height:42px; align-items:stretch; flex:1; }
+.barcode i{ display:block; background:var(--cloud); opacity:.85; border-radius:1px; }
+.seatbox{ text-align:right; }
+
+/* stamp */
+.stamp{
+  position:absolute; top:50%; left:50%; transform:translate(-50%,-50%) rotate(-16deg) scale(1.6);
+  font-family:var(--mono); font-weight:600; letter-spacing:.22em; font-size:1.7rem;
+  color:#39d98a; border:4px solid #39d98a; padding:8px 18px; border-radius:10px;
+  opacity:0; pointer-events:none; mix-blend-mode:screen;
+  text-shadow:0 0 14px rgba(57,217,138,.5); box-shadow:0 0 24px rgba(57,217,138,.25) inset;
+}
+.stamp.hit{ animation:stampIn .5s var(--slow) forwards; }
+@keyframes stampIn{ 0%{opacity:0; transform:translate(-50%,-50%) rotate(-16deg) scale(2.6);}
+  60%{opacity:1;} 100%{opacity:.92; transform:translate(-50%,-50%) rotate(-16deg) scale(1);} }
+
+/* ============================== CHECKLIST (security) ============================== */
+.check-list{ text-align:left; display:flex; flex-direction:column; gap:2px; }
+.check{ display:flex; align-items:center; gap:14px; padding:15px 4px;
+  border-bottom:1px solid rgba(234,244,255,.07); }
+.check:last-child{ border-bottom:none; }
+.check .nm{ flex:1; font-size:1.04rem; font-weight:400; }
+.check .st{ font-family:var(--mono); font-size:.64rem; letter-spacing:.18em; text-transform:uppercase; color:var(--ink-dim); }
+.check .st.ok{ color:#39d98a; } .check .st.proc{ color:var(--gold); }
+.dot{ width:22px; height:22px; border-radius:50%; flex:none; position:relative;
+  border:1.5px solid var(--ink-dim); transition:.4s var(--ease); }
+.check.done .dot{ border-color:#39d98a; background:rgba(57,217,138,.12); }
+.check.done .dot::after{ content:"✓"; position:absolute; inset:0; display:grid; place-items:center;
+  font-size:.72rem; color:#39d98a; }
+.dot.spin{ border-top-color:var(--gold); animation:spin .8s linear infinite; }
+@keyframes spin{ to{ transform:rotate(360deg); } }
+.safety-card{ margin-top:22px; font-size:.8rem; color:var(--ink-dim); font-style:italic;
+  font-family:var(--serif); line-height:1.5; }
+
+/* ============================== DEPARTURE BOARD ============================== */
+.board{ width:100%; background:#060d18; border:1px solid rgba(234,244,255,.08); border-radius:14px;
+  padding:14px 12px; box-shadow:inset 0 2px 30px rgba(0,0,0,.6); }
+.board-head{ display:grid; grid-template-columns:1fr 2.4fr 1.6fr; gap:8px;
+  font-family:var(--mono); font-size:.54rem; letter-spacing:.2em; color:var(--ink-dim);
+  padding:0 4px 10px; border-bottom:1px solid rgba(234,244,255,.08); text-transform:uppercase; }
+.board-row{ display:grid; grid-template-columns:1fr 2.4fr 1.6fr; gap:8px; align-items:center;
+  padding:11px 4px; border-bottom:1px solid rgba(234,244,255,.05); }
+.board-row:last-child{ border-bottom:none; }
+.flap{ font-family:var(--mono); font-size:.92rem; letter-spacing:.04em; color:#f4d98a; display:flex; }
+.flap .cell{ display:inline-block; min-width:.62em; }
+.dest{ font-family:var(--mono); font-size:.84rem; color:var(--cloud); letter-spacing:.04em; }
+.status{ font-family:var(--mono); font-size:.6rem; letter-spacing:.14em; text-transform:uppercase;
+  color:#39d98a; text-align:right; }
+.status.wait{ color:var(--gold); }
+.special{ position:relative; border-radius:8px; }
+.special.lit{ background:linear-gradient(90deg, rgba(212,175,55,.16), rgba(212,175,55,.03));
+  box-shadow:0 0 0 1px rgba(212,175,55,.4), 0 0 30px -4px rgba(212,175,55,.4);
+  animation:pulseGold 2.6s var(--ease) infinite; }
+@keyframes pulseGold{ 0%,100%{ box-shadow:0 0 0 1px rgba(212,175,55,.4), 0 0 22px -6px rgba(212,175,55,.35);}
+  50%{ box-shadow:0 0 0 1px rgba(212,175,55,.7), 0 0 40px -2px rgba(212,175,55,.6);} }
+.special .dest{ color:var(--gold-soft); }
+.special .flap{ color:var(--gold); }
+
+/* ============================== FLIGHT PATH / CAPTAIN ============================== */
+.cabin-dim{ position:fixed; inset:0; background:#04080f; opacity:0; z-index:3; pointer-events:none;
+  transition:opacity 1.4s var(--ease); }
+body.dim .cabin-dim{ opacity:.55; }
+
+.captain-line{ font-family:var(--serif); font-style:italic; font-size:clamp(1.4rem,6vw,1.9rem);
+  line-height:1.45; color:var(--cloud); min-height:2.5em; }
+.pa{ font-family:var(--mono); font-size:.6rem; letter-spacing:.3em; color:var(--gold);
+  text-transform:uppercase; margin-bottom:22px; display:flex; align-items:center; justify-content:center; gap:10px; }
+.pa .live{ width:7px; height:7px; border-radius:50%; background:#39d98a; box-shadow:0 0 10px #39d98a;
+  animation:blink 1.4s infinite; }
+@keyframes blink{ 50%{ opacity:.25; } }
+
+/* ============================== WINDOW VIEW ============================== */
+.window{
+  width:min(86vw,330px); aspect-ratio:.72; margin:0 auto 8px; position:relative;
+  border-radius:120px/150px; overflow:hidden;
+  border:10px solid #0c1830;
+  box-shadow:0 0 0 6px #08111f, 0 40px 90px -40px rgba(0,0,0,.9),
+             inset 0 0 60px rgba(0,0,0,.5);
+  background:linear-gradient(180deg, #244a7a 0%, #4f6f9e 30%, var(--sunset-1) 70%, var(--sunset-2) 100%);
+}
+.window .sun{ position:absolute; left:50%; bottom:18%; width:120px; height:120px; transform:translateX(-50%);
+  border-radius:50%; background:radial-gradient(circle, #fff4e0 0%, #ffd9a0 40%, rgba(247,178,122,0) 72%);
+  filter:blur(2px); }
+.window .h-cloud{ position:absolute; left:-20%; width:140%; height:34px; border-radius:50%;
+  background:rgba(255,255,255,.5); filter:blur(10px); }
+.shade{ position:absolute; inset:-2px; background:linear-gradient(180deg,#1a2740,#0e1830);
+  border-radius:inherit; z-index:3; display:flex; align-items:flex-end; justify-content:center;
+  padding-bottom:18px; transition:transform .1s linear; touch-action:none; cursor:grab; }
+.shade .grip{ width:54px; height:6px; border-radius:5px; background:rgba(234,244,255,.4); margin-bottom:4px;}
+.shade .hint{ position:absolute; bottom:20px; font-family:var(--mono); font-size:.56rem;
+  letter-spacing:.22em; color:var(--ink-dim); text-transform:uppercase; }
+
+/* ============================== QUESTION / NO BUTTON ============================== */
+#question-zone{ position:relative; min-height:130px; width:100%; }
+#noBtn{ position:relative; transition:transform .42s var(--slow), font-size .3s, padding .3s, opacity .4s; will-change:transform; }
+#noBtn.fixed{ position:fixed; z-index:20; }
+
+/* ============================== ACHIEVEMENT TOAST ============================== */
+#toast-wrap{ position:fixed; left:0; right:0; top:max(14px, env(safe-area-inset-top)); z-index:40;
+  display:flex; flex-direction:column; align-items:center; gap:8px; pointer-events:none; padding:0 16px; }
+.toast{ display:flex; align-items:center; gap:11px; background:rgba(10,26,47,.86);
+  border:1px solid var(--gold); border-radius:14px; padding:10px 16px; max-width:330px;
+  backdrop-filter:blur(10px); transform:translateY(-22px); opacity:0;
+  transition:transform .5s var(--ease), opacity .5s var(--ease); box-shadow:0 14px 40px -14px rgba(0,0,0,.7); }
+.toast.show{ transform:none; opacity:1; }
+.toast .ic{ font-size:1.1rem; }
+.toast .tt{ font-family:var(--mono); font-size:.54rem; letter-spacing:.2em; color:var(--gold); text-transform:uppercase; }
+.toast .td{ font-size:.84rem; color:var(--cloud); margin-top:1px; }
+
+/* ============================== TOP BAR (sound + progress) ============================== */
+#topbar{ position:fixed; top:0; left:0; right:0; z-index:30;
+  display:flex; align-items:center; justify-content:space-between;
+  padding:max(14px,env(safe-area-inset-top)) 18px 10px; pointer-events:none; }
+#sound{ pointer-events:auto; display:flex; align-items:center; gap:8px;
+  font-family:var(--mono); font-size:.56rem; letter-spacing:.2em; color:var(--ink-dim);
+  background:rgba(10,26,47,.5); border:1px solid var(--glass-line); border-radius:100px;
+  padding:8px 13px; backdrop-filter:blur(8px); text-transform:uppercase; transition:.3s; }
+#sound.on{ color:var(--gold); border-color:var(--gold); }
+#sound .wav{ display:flex; gap:2px; align-items:center; height:12px; }
+#sound .wav i{ width:2px; height:4px; background:currentColor; border-radius:2px; }
+#sound.on .wav i{ animation:eq .9s ease-in-out infinite; }
+#sound .wav i:nth-child(2){ animation-delay:.15s; } #sound .wav i:nth-child(3){ animation-delay:.3s; }
+@keyframes eq{ 50%{ height:12px; } }
+#progress{ display:flex; gap:6px; pointer-events:none; }
+#progress i{ width:5px; height:5px; border-radius:50%; background:var(--glass-line); transition:.4s; }
+#progress i.on{ background:var(--gold); box-shadow:0 0 8px var(--gold); }
+
+/* hidden easter-egg plane */
+#egg-plane{ position:fixed; z-index:25; font-size:1rem; opacity:.0; cursor:pointer;
+  transition:opacity .6s; pointer-events:auto; color:var(--ink-dim); }
+#egg-plane.peek{ opacity:.18; }
+
+/* confetti canvas */
+#confetti{ position:fixed; inset:0; z-index:35; pointer-events:none; }
+
+/* fade veil for hard cuts */
+#veil{ position:fixed; inset:0; z-index:50; background:var(--navy); opacity:0; pointer-events:none;
+  transition:opacity .6s var(--ease); }
+#veil.on{ opacity:1; }
+
+/* the flying plane on celebration */
+#fly-plane{ position:fixed; z-index:34; left:-15vw; top:42%; font-size:2rem; opacity:0;
+  filter:drop-shadow(0 6px 20px rgba(212,175,55,.5)); }
+
+/* small print */
+.fine{ font-family:var(--mono); font-size:.54rem; letter-spacing:.16em; color:var(--ink-dim);
+  text-transform:uppercase; margin-top:26px; opacity:.6; }
+
+@media (prefers-reduced-motion: reduce){
+  *{ animation-duration:.001ms !important; transition-duration:.18s !important; }
+}
+@media (max-width:360px){
+  h1{ font-size:2.3rem; } .btn{ padding:14px 24px; }
+}
+</style>
+</head>
+<body>
+
+<!-- =================== SKY LAYER =================== -->
+<div id="sky" aria-hidden="true">
+  <div class="sky-grad"></div>
+  <canvas id="stars"></canvas>
+  <div class="sky-sunset"></div>
+  <!-- clouds injected by JS -->
+</div>
+<div class="cabin-dim" aria-hidden="true"></div>
+
+<!-- =================== TOP BAR =================== -->
+<div id="topbar">
+  <button id="sound" aria-pressed="false" aria-label="Toggle ambient sound">
+    <span class="wav"><i></i><i></i><i></i></span><span id="sound-label">Sound off</span>
+  </button>
+  <div id="progress" aria-hidden="true"></div>
+</div>
+
+<!-- =================== EASTER EGG PLANE =================== -->
+<button id="egg-plane" aria-label="A small plane" title="">✈</button>
+
+<!-- =================== STAGE =================== -->
+<main id="stage">
+
+  <!-- CH 0 — GATE / WELCOME -->
+  <section class="chapter" data-ch="0">
+    <div class="wrap">
+      <div class="eyebrow r">Boarding · Gate XH</div>
+      <h1 class="r">Welcome <em>aboard.</em></h1>
+      <p class="lead r">You’ve spent a thousand flights taking care of everyone else on board.</p>
+      <p class="lead r" style="margin-top:14px; color:var(--gold-soft);">Tonight, you’re the passenger. The whole journey is yours.</p>
+      <div class="btn-row r">
+        <button class="btn" data-next>Begin check-in <span class="ar">→</span></button>
+      </div>
+      <p class="fine r">One passenger · No baggage required</p>
+    </div>
+  </section>
+
+  <!-- CH 1 — BOARDING PASS / CHECK-IN -->
+  <section class="chapter" data-ch="1">
+    <div class="wrap">
+      <div class="eyebrow r">Passenger verification</div>
+      <div class="glass pass r" style="margin-bottom:8px;">
+        <div class="pass-top">
+          <div class="pass-airline">
+            <span class="logo">XH · <b>AIRLINES</b></span>
+            <span class="pass-class">FIRST CLASS</span>
+          </div>
+          <div class="field">
+            <div class="k">Passenger</div>
+            <div class="v" data-passenger>—</div>
+          </div>
+          <div class="pass-grid">
+            <div class="field"><div class="k">Status</div><div class="v sm">VIP</div></div>
+            <div class="field"><div class="k">Seat</div><div class="v sm">1A</div></div>
+            <div class="field"><div class="k">Pax</div><div class="v sm">1</div></div>
+          </div>
+          <div class="pass-note">Special note from the crew: <em data-companion>someone</em> has been looking forward to this flight for a while now.</div>
+        </div>
+      </div>
+      <div class="btn-row r">
+        <button class="btn" data-next>Proceed to security <span class="ar">→</span></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- CH 2 — SECURITY -->
+  <section class="chapter" data-ch="2">
+    <div class="wrap">
+      <div class="eyebrow r">Security · Lane 1</div>
+      <h1 class="r" style="font-size:clamp(2rem,9vw,2.7rem); margin-bottom:24px;">Final <em>screening.</em></h1>
+      <div class="glass r" style="padding:8px 20px;">
+        <div class="check-list" id="checklist">
+          <div class="check" data-item><span class="dot"></span><span class="nm">Passport</span><span class="st">Pending</span></div>
+          <div class="check" data-item><span class="dot"></span><span class="nm">Carry-on</span><span class="st">Pending</span></div>
+          <div class="check" data-item><span class="dot"></span><span class="nm">Smile</span><span class="st">Pending</span></div>
+          <div class="check" data-item data-heart><span class="dot"></span><span class="nm">Heart</span><span class="st">Pending</span></div>
+        </div>
+      </div>
+      <p class="safety-card r" id="safety">“In the event of emotional turbulence, remain seated. This feeling is normal.”</p>
+      <div class="btn-row r">
+        <button class="btn" data-next id="securityNext" style="opacity:.4; pointer-events:none;">Cleared for departure <span class="ar">→</span></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- CH 3 — DEPARTURE BOARD -->
+  <section class="chapter" data-ch="3">
+    <div class="wrap">
+      <div class="eyebrow r">Departures · Live</div>
+      <div class="board r">
+        <div class="board-head"><span>Flight</span><span>Destination</span><span>Status</span></div>
+        <div class="board-row"><span class="flap" data-flap="LH 421">LH 421</span><span class="dest">Paris</span><span class="status">Boarding</span></div>
+        <div class="board-row"><span class="flap" data-flap="AZ 118">AZ 118</span><span class="dest">Rome</span><span class="status">Boarding</span></div>
+        <div class="board-row"><span class="flap" data-flap="IB 902">IB 902</span><span class="dest">Barcelona</span><span class="status">Boarding</span></div>
+        <div class="board-row special" id="specialRow">
+          <span class="flap" data-flap="XH 001">— —</span>
+          <span class="dest" data-special-dest>————</span>
+          <span class="status wait">———</span>
+        </div>
+      </div>
+      <p class="lead r" id="boardCap" style="margin-top:22px; min-height:3em;">All flights boarding as scheduled.</p>
+      <div class="btn-row r">
+        <button class="btn" data-next id="boardNext" style="opacity:.4; pointer-events:none;">View this flight <span class="ar">→</span></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- CH 4 — CAPTAIN / TURBULENCE / WINDOW -->
+  <section class="chapter" data-ch="4">
+    <div class="wrap">
+      <div class="pa r"><span class="live"></span> Cockpit · PA system</div>
+      <p class="captain-line r" id="captainLine">Good evening.</p>
+      <div class="btn-row r" id="captainBtnRow" style="margin-top:30px;">
+        <button class="btn ghost" id="captainNext">Stand by</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- CH 5 — WINDOW + THE QUESTION -->
+  <section class="chapter" data-ch="5">
+    <div class="wrap">
+      <div class="window r" id="window" aria-label="Aircraft window with the window shade down">
+        <div class="h-cloud" style="top:58%;"></div>
+        <div class="h-cloud" style="top:74%; opacity:.6;"></div>
+        <div class="sun"></div>
+        <div class="shade" id="shade">
+          <span class="hint">Pull the shade down ↓</span>
+          <span class="grip"></span>
+        </div>
+      </div>
+      <div id="ask" style="display:none;">
+        <p class="script-line r" id="askLine"></p>
+        <div id="question-zone">
+          <div class="btn-row" style="margin-top:30px;">
+            <button class="btn" id="yesBtn" style="font-size:.86rem; padding:18px 40px;">Yes ✈</button>
+            <button class="btn ghost" id="noBtn">No</button>
+          </div>
+        </div>
+        <a class="quiet-link" id="honestExit" href="#">Actually, let me answer honestly →</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- CH 6 — CONFIRMED / CELEBRATION -->
+  <section class="chapter" data-ch="6">
+    <div class="wrap">
+      <div class="eyebrow r" style="color:#39d98a;">Boarding confirmed</div>
+      <h1 class="r" style="font-size:clamp(2.2rem,10vw,3rem);">You’re <em>cleared.</em></h1>
+      <p class="lead r" style="margin-bottom:22px;">You’ve officially agreed to a first flight together. Welcome to the crew of two.</p>
+
+      <div class="glass pass r" style="position:relative;">
+        <div class="stamp" id="stamp">APPROVED</div>
+        <div class="pass-top">
+          <div class="pass-airline">
+            <span class="logo">XH · <b>AIRLINES</b></span>
+            <span class="pass-class">CONFIRMED</span>
+          </div>
+          <div class="pass-grid" style="grid-template-columns:1fr 1fr;">
+            <div class="field"><div class="k">Passenger</div><div class="v sm" data-passenger>—</div></div>
+            <div class="field"><div class="k">Companion</div><div class="v sm" data-companion-name>—</div></div>
+          </div>
+          <div class="pass-grid">
+            <div class="field"><div class="k">Flight</div><div class="v sm">XH-001</div></div>
+            <div class="field"><div class="k">Destination</div><div class="v sm">TBD ✦</div></div>
+            <div class="field"><div class="k">Status</div><div class="v sm" style="color:#39d98a;">Confirmed</div></div>
+          </div>
+          <div class="pass-note">Destination intentionally left blank. The best part — we get to choose it together.</div>
+        </div>
+        <div class="pass-bot perf">
+          <div class="barcode" id="barcode"></div>
+          <div class="seatbox">
+            <div class="k" style="font-family:var(--mono); font-size:.5rem; letter-spacing:.2em; color:var(--ink-dim);">GATE</div>
+            <div style="font-family:var(--mono); font-size:1.1rem; color:var(--gold);">XH ♥</div>
+          </div>
+        </div>
+      </div>
+
+      <p class="script-line r" style="margin-top:26px; font-size:1.3rem;">Final boarding call.</p>
+      <p class="fine r" id="ffNote">Frequent flyer · Member since the day you replied</p>
+    </div>
+  </section>
+
+</main>
+
+<!-- overlays -->
+<div id="toast-wrap" aria-live="polite"></div>
+<canvas id="confetti" aria-hidden="true"></canvas>
+<div id="fly-plane" aria-hidden="true">✈</div>
+<div id="veil"></div>
+
+<script>
+
+const CONFIG = {
+  PASSENGER: "JENNY",
+  COMPANION: "Serxhio",
+  DESTINATION_LABEL: "Our First Date"
+};
+
+
+document.querySelectorAll('[data-passenger]').forEach(el=>el.textContent=CONFIG.PASSENGER);
+document.querySelectorAll('[data-companion]').forEach(el=>el.textContent=CONFIG.COMPANION);
+document.querySelectorAll('[data-companion-name]').forEach(el=>el.textContent=CONFIG.COMPANION);
+
+const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $  = (s,r=document)=>r.querySelector(s);
+const $$ = (s,r=document)=>[...r.querySelectorAll(s)];
+const haptic = (ms)=>{ try{ navigator.vibrate && navigator.vibrate(ms); }catch(e){} };
+
+/* ====================================================================
+   STARFIELD  (single light canvas)
+==================================================================== */
+(function stars(){
+  const c=$('#stars'), x=c.getContext('2d'); let w,h,pts=[];
+  function size(){ w=c.width=innerWidth*devicePixelRatio; h=c.height=innerHeight*devicePixelRatio;
+    const n=reduce?40:Math.min(120, Math.floor(innerWidth*innerHeight/9000));
+    pts=Array.from({length:n},()=>({x:Math.random()*w,y:Math.random()*h*0.8,
+      r:Math.random()*1.3*devicePixelRatio+0.3, a:Math.random(), s:Math.random()*0.02+0.004})); }
+  size(); addEventListener('resize',size);
+  (function loop(){ x.clearRect(0,0,w,h);
+    for(const p of pts){ p.a+=p.s; const tw=0.4+Math.abs(Math.sin(p.a))*0.6;
+      x.globalAlpha=tw*0.9; x.fillStyle='#EAF4FF';
+      x.beginPath(); x.arc(p.x,p.y,p.r,0,7); x.fill(); }
+    if(!reduce) requestAnimationFrame(loop);
+  })();
+})();
+
+/* ====================================================================
+   CLOUDS  (a handful of drifting blobs)
+==================================================================== */
+(function clouds(){
+  const sky=$('#sky'); const N=reduce?3:6;
+  for(let i=0;i<N;i++){
+    const d=document.createElement('div'); d.className='cloud';
+    const sz=120+Math.random()*220;
+    d.style.width=sz+'px'; d.style.height=sz*0.6+'px';
+    d.style.top=(Math.random()*80)+'%';
+    const dur=(40+Math.random()*40);
+    d.style.left='-40%';
+    d.dataset.secret = i; // for easter egg
+    sky.appendChild(d);
+    let x=-40-Math.random()*30, y=parseFloat(d.style.top);
+    const speed=(140/dur);
+    function move(){ x+=speed*0.06; if(x>140){ x=-40; } d.style.transform=`translateX(${x}vw)`;
+      if(!reduce) requestAnimationFrame(move); }
+    if(reduce){ d.style.transform=`translateX(${30+i*15}vw)`; } else move();
+  }
+})();
+
+/* ====================================================================
+   MUSIC
+   --------------------------------------------------------------------
+   Built in: an original, gently arpeggiated piano piece (composed live,
+   so it's safe to host — no copyrighted track, no external file needed).
+
+   WANT YOUR OWN SONG INSTEAD?
+     1. Put an audio file next to index.html (e.g. song.mp3).
+     2. Set MUSIC.url below to "song.mp3".
+   Use a royalty-free / Creative Commons track (YouTube Audio Library,
+   Pixabay Music, or Free Music Archive all have free cinematic piano).
+   Leave url:"" to use the built-in piano.
+==================================================================== */
+const MUSIC = { url: "", volume: 0.55 };
+
+const Sound=(function(){
+  let on=false, mode=null;
+  // -- file mode --
+  let audioEl=null, fileFadeIv=null;
+  // -- synth mode --
+  let ctx, master, sched=null, nextTime=0, step=0;
+
+  const mtof = m => 440*Math.pow(2,(m-69)/12);
+  // I–V–vi–IV in C, with 7th colour. Each entry = one bar.
+  const prog = [
+    { bass:48, arp:[64,67,71,72] },   // Cmaj7
+    { bass:47, arp:[62,67,71,74] },   // G/B
+    { bass:45, arp:[64,67,69,72] },   // Am7
+    { bass:41, arp:[57,60,64,69] },   // Fmaj7
+  ];
+  const penta=[72,74,76,79,81];       // C-major pentatonic for melody sprinkles
+  const bpm=64, spb=60/bpm, eighth=spb/2;
+
+  function buildSynth(){
+    ctx=new (window.AudioContext||window.webkitAudioContext)();
+    master=ctx.createGain(); master.gain.value=0;
+    const comp=ctx.createDynamicsCompressor();
+    master.connect(comp); comp.connect(ctx.destination);
+    // soft "reverb" tail via a feedback delay, low-passed
+    const d=ctx.createDelay(); d.delayTime.value=0.28;
+    const fb=ctx.createGain(); fb.gain.value=0.33;
+    const lp=ctx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=2400;
+    const wet=ctx.createGain(); wet.gain.value=0.3;
+    master.connect(d); d.connect(lp); lp.connect(fb); fb.connect(d); lp.connect(wet); wet.connect(comp);
+  }
+  // one soft piano-ish note
+  function voice(midi,t,dur,vel){
+    const f=mtof(midi);
+    const o1=ctx.createOscillator(); o1.type='triangle'; o1.frequency.value=f;
+    const o2=ctx.createOscillator(); o2.type='sine'; o2.frequency.value=f*2; o2.detune.value=5;
+    const o2g=ctx.createGain(); o2g.gain.value=0.16;
+    const flt=ctx.createBiquadFilter(); flt.type='lowpass';
+    flt.frequency.setValueAtTime(3400,t); flt.frequency.exponentialRampToValueAtTime(800,t+dur);
+    const g=ctx.createGain();
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002,vel),t+0.012);   // quick attack
+    g.gain.exponentialRampToValueAtTime(0.0001,t+dur);                   // long piano decay
+    o1.connect(g); o2.connect(o2g); o2g.connect(g); g.connect(flt); flt.connect(master);
+    o1.start(t); o2.start(t); o1.stop(t+dur+0.05); o2.stop(t+dur+0.05);
+  }
+  function scheduleStep(){
+    const bar=Math.floor(step/8)%prog.length, s=step%8, ch=prog[bar], t=nextTime;
+    if(s===0) voice(ch.bass, t, spb*3.6, 0.16);                          // bass note
+    voice(ch.arp[s%ch.arp.length], t, eighth*2.4, (s===0||s===4)?0.12:0.08); // arpeggio
+    if((bar===0||bar===2) && (s===2||s===6))                            // melody sprinkle
+      voice(penta[Math.floor(Math.random()*penta.length)], t, spb*1.6, 0.10);
+    step++; nextTime+=eighth;
+  }
+  function runScheduler(){ while(nextTime < ctx.currentTime+0.25) scheduleStep(); }
+  function startSynth(){
+    if(!ctx) buildSynth();
+    if(ctx.state==='suspended') ctx.resume();
+    nextTime=ctx.currentTime+0.08;
+    if(!sched) sched=setInterval(runScheduler,25);
+  }
+  function stopSynth(){ if(sched){ clearInterval(sched); sched=null; } }
+
+  function fadeFile(target,sec){
+    if(!audioEl) return; if(fileFadeIv) clearInterval(fileFadeIv);
+    const start=audioEl.volume, t0=performance.now(), dur=sec*1000;
+    fileFadeIv=setInterval(()=>{ const k=Math.min(1,(performance.now()-t0)/dur);
+      audioEl.volume=start+(target-start)*k;
+      if(k>=1){ clearInterval(fileFadeIv); if(target<=0.001) audioEl.pause(); } },30);
+  }
+
+  function toggle(){
+    on=!on;
+    if(MUSIC.url){
+      mode='file';
+      if(!audioEl){ audioEl=new Audio(MUSIC.url); audioEl.loop=true; audioEl.preload='auto'; audioEl.volume=0; }
+      if(on){ audioEl.play().catch(()=>{}); fadeFile(MUSIC.volume,1.2); }
+      else  { fadeFile(0,0.8); }
+    } else {
+      mode='synth';
+      if(on){ startSynth(); master.gain.cancelScheduledValues(ctx.currentTime);
+              master.gain.linearRampToValueAtTime(MUSIC.volume, ctx.currentTime+1.3); }
+      else  { master.gain.cancelScheduledValues(ctx.currentTime);
+              master.gain.linearRampToValueAtTime(0, ctx.currentTime+0.8);
+              setTimeout(()=>{ if(!on) stopSynth(); }, 850); }
+    }
+    return on;
+  }
+  function duck(v){
+    if(!on) return;
+    if(mode==='file' && audioEl) fadeFile(Math.min(v,MUSIC.volume),0.4);
+    else if(mode==='synth' && ctx) master.gain.linearRampToValueAtTime(v, ctx.currentTime+0.3);
+  }
+  function isOn(){ return on; }
+  return {toggle,duck,isOn};
+})();
+
+const soundBtn=$('#sound');
+soundBtn.addEventListener('click',()=>{
+  const on=Sound.toggle();
+  soundBtn.classList.toggle('on',on);
+  soundBtn.setAttribute('aria-pressed',String(on));
+  $('#sound-label').textContent=on?'Sound on':'Sound off';
+});
+
+/* ====================================================================
+   CHAPTER ENGINE
+==================================================================== */
+const chapters=$$('.chapter');
+const progress=$('#progress');
+chapters.forEach(()=>{ const i=document.createElement('i'); progress.appendChild(i); });
+const dots=$$('#progress i');
+let cur=0, hooksRun={};
+
+function revealIn(ch){
+  const items=$$('.r',ch);
+  items.forEach((el,i)=>{ setTimeout(()=>el.classList.add('in'), 120+i*150); });
+}
+function go(n){
+  if(n===cur) return;
+  const from=chapters[cur], to=chapters[n];
+  from.classList.add('leaving'); from.classList.remove('active');
+  $$('.r',from).forEach(el=>el.classList.remove('in'));
+  setTimeout(()=>from.classList.remove('leaving'), 850);
+  cur=n;
+  to.classList.add('active');
+  dots.forEach((d,i)=>d.classList.toggle('on', i<=n));
+  revealIn(to);
+  runHook(n);
+  haptic(8);
+}
+function next(){ if(cur<chapters.length-1) go(cur+1); }
+
+$$('[data-next]').forEach(b=>b.addEventListener('click',next));
+
+/* kick off ch0 */
+window.addEventListener('load',()=>{ chapters[0].classList.add('active'); dots[0].classList.add('on'); revealIn(chapters[0]); peekPlaneSoon(); });
+
+/* ====================================================================
+   PER-CHAPTER HOOKS
+==================================================================== */
+function runHook(n){
+  if(hooksRun[n]) return;
+  hooksRun[n]=true;
+  if(n===2) securityHook();
+  if(n===3) boardHook();
+  if(n===4) captainHook();
+  if(n===5) windowHook();
+  if(n===6) celebrateHook();
+  // achievements
+  if(n===1) toast('🛂','Frequent Flyer','Check-in complete');
+  if(n===3) toast('🛫','Frequent Flyer','You found Flight XH-001');
+}
+
+/* ---------- CH2 security ---------- */
+function securityHook(){
+  const items=$$('#checklist [data-item]');
+  const labels=['Approved','Approved','Approved'];
+  let d=500;
+  items.forEach((it,i)=>{
+    const st=$('.st',it), dot=$('.dot',it);
+    if(it.hasAttribute('data-heart')){
+      setTimeout(()=>{ st.textContent='Processing…'; st.className='st proc'; dot.classList.add('spin');
+        haptic(12); }, d);
+      setTimeout(()=>{ dot.classList.remove('spin'); it.classList.add('done');
+        st.textContent='Destination found'; st.className='st ok';
+        $('#safety').textContent='“Destination located. Please remain calm — you are exactly where you should be.”';
+        const b=$('#securityNext'); b.style.opacity='1'; b.style.pointerEvents='auto';
+        haptic([10,40,10]); toast('❤️','Frequent Flyer','Heart cleared screening');
+      }, d+2100);
+    } else {
+      setTimeout(()=>{ it.classList.add('done'); st.textContent=labels[i]; st.className='st ok'; haptic(8); }, d);
+      d+=650;
+    }
+  });
+}
+
+/* ---------- split-flap util ---------- */
+function splitFlap(el,target,delay=0){
+  const chars='ABCDEFGHJKLMNPRSTUVWXYZ0123456789·— ';
+  el.innerHTML=''; const cells=[];
+  for(const ch of target){ const s=document.createElement('span'); s.className='cell'; s.textContent=' '; el.appendChild(s); cells.push(s); }
+  cells.forEach((cell,i)=>{
+    let ticks=0; const total=reduce?1:(8+i*3);
+    setTimeout(()=>{
+      const iv=setInterval(()=>{
+        if(ticks>=total){ cell.textContent=target[i]; clearInterval(iv); if(i%2===0) haptic(3); return; }
+        cell.textContent=chars[Math.floor(Math.random()*chars.length)]; ticks++;
+      }, 45);
+    }, delay + i*30);
+  });
+}
+
+/* ---------- CH3 departure board ---------- */
+function boardHook(){
+  // animate the three normal flights flipping in
+  $$('.board-row:not(.special) .flap').forEach((el,i)=>splitFlap(el,el.dataset.flap, 200+i*250));
+  const row=$('#specialRow'), dest=$('[data-special-dest]'), status=$('.status',row), cap=$('#boardCap');
+  setTimeout(()=>{
+    cap.textContent='One more flight is requesting a gate…';
+    splitFlap($('.flap',row),'XH 001', 0);
+  }, 1500);
+  setTimeout(()=>{
+    dest.textContent=CONFIG.DESTINATION_LABEL;
+    status.textContent='AWAITING YOU';
+    row.classList.add('lit');
+    cap.innerHTML='Flight <b style="color:var(--gold-soft)">XH-001</b> · destination withheld until you board.';
+    const b=$('#boardNext'); b.style.opacity='1'; b.style.pointerEvents='auto';
+    haptic([8,30,8]);
+  }, 3000);
+}
+
+/* ---------- CH4 captain ---------- */
+const captainLines=[
+  "Good evening.",
+  "This flight has been planned with unusual care.",
+  "Weather ahead: clear skies, scattered butterflies.",
+  "The crew has been notified. They approve.",
+  "One last authorization is required —",
+  "and only you can give it."
+];
+function captainHook(){
+  const line=$('#captainLine'); const btn=$('#captainNext');
+  let i=0; btn.textContent='Stand by'; btn.disabled=true; btn.style.opacity='.5';
+  function show(){
+    line.style.opacity=0;
+    setTimeout(()=>{ line.textContent=captainLines[i]; line.style.opacity=1;
+      if(i===2){ haptic([0,60,20,90,20,60]); turbulence(); }   // turbulence beat
+      i++;
+      if(i<captainLines.length){ setTimeout(show, 2200); }
+      else { btn.disabled=false; btn.style.opacity='1'; btn.textContent='Authorize';
+             btn.classList.remove('ghost'); }
+    }, 500);
+  }
+  line.style.transition='opacity .5s ease';
+  setTimeout(show, 600);
+  btn.addEventListener('click',()=>{ if(!btn.disabled){ dusk(); next(); } }, {once:false});
+}
+function turbulence(){
+  if(reduce) return;
+  const s=$('#stage'); let t=0;
+  const iv=setInterval(()=>{ t++; const m=()=>(Math.random()-0.5)*6;
+    s.style.transform=`translate(${m()}px,${m()}px)`;
+    if(t>14){ clearInterval(iv); s.style.transform=''; }
+  },50);
+}
+function dusk(){ document.body.classList.add('dusk'); document.body.classList.add('dim'); }
+
+/* ---------- CH5 window + question ---------- */
+function windowHook(){
+  const shade=$('#shade'), win=$('#window'), ask=$('#ask');
+  let dragging=false, startY=0, pulled=0; const max=win.offsetHeight+20;
+  function done(){
+    shade.style.transition='transform .6s var(--ease)';
+    shade.style.transform=`translateY(${max}px)`;
+    document.body.classList.remove('dim');
+    haptic(20);
+    setTimeout(()=>{ ask.style.display='block';
+      typeLine($('#askLine'), "Would you let me take you somewhere?", ()=>{
+        $$('#ask .r').forEach(el=>el.classList.add('in'));
+        $('#honestExit').classList.add('show');
+      });
+    }, 650);
+  }
+  let moved=0, opened=false;
+  function moveTo(p){ pulled=Math.max(0,Math.min(max,p)); shade.style.transform=`translateY(${pulled}px)`; if(pulled%40<6) haptic(2); }
+  shade.addEventListener('pointerdown',e=>{ if(opened) return; dragging=true; startY=e.clientY; moved=0; shade.style.transition='none'; try{shade.setPointerCapture(e.pointerId);}catch(_){} $('.hint',shade).style.opacity=0; });
+  shade.addEventListener('pointermove',e=>{ if(dragging){ moved=Math.abs(e.clientY-startY); moveTo(e.clientY-startY); } });
+  shade.addEventListener('pointerup',()=>{
+    if(opened) return; dragging=false;
+    if(moved<8 || pulled>max*0.42){ opened=true; done(); }      // a tap, or a real pull → open
+    else { shade.style.transition='transform .5s var(--ease)'; shade.style.transform='translateY(0)'; pulled=0; $('.hint',shade).style.opacity=''; }
+  });
+}
+function typeLine(el,text,cb){
+  el.classList.add('in'); el.textContent='';
+  if(reduce){ el.textContent=text; cb&&cb(); return; }
+  let i=0; (function t(){ if(i<=text.length){ el.textContent=text.slice(0,i++); setTimeout(t, 38); } else cb&&cb(); })();
+}
+
+/* ---------- THE NO BUTTON (playful, with a real dignified exit) ---------- */
+(function noButton(){
+  const no=$('#noBtn'), yes=$('#yesBtn'), exit=$('#honestExit');
+  const texts=["No","Are you sure?","Maybe reconsider?","That seems unlikely.","System error",
+               "Button unavailable during boarding","Brace position only","☁ gone ☁"];
+  let n=0, scale=1;
+  function flee(e){
+    if(e) e.preventDefault();
+    n++; haptic(6);
+    if(n>=texts.length){ // it gives up and floats away, yes grows
+      no.style.transition='transform .6s var(--ease), opacity .6s';
+      no.style.opacity='0'; no.style.transform='translateY(-40px) scale(.5)';
+      no.style.pointerEvents='none';
+      yes.style.transform='scale(1.08)'; yes.textContent='Yes ✈ (obviously)';
+      toast('🎈','Frequent Flyer','You broke the No button');
+      return;
+    }
+    no.textContent=texts[n];
+    no.classList.add('fixed');
+    const pad=20, bw=no.offsetWidth, bh=no.offsetHeight;
+    scale=Math.max(.55, scale*0.92);
+    let nx,ny,tries=0;
+    const yr=yes.getBoundingClientRect();
+    do{
+      nx=pad+Math.random()*(innerWidth-bw-pad*2);
+      ny=pad+Math.random()*(innerHeight-bh-pad*2);
+      tries++;
+    } while(tries<20 && nx<yr.right && nx+bw>yr.left && ny<yr.bottom && ny+bh>yr.top);
+    no.style.left=nx+'px'; no.style.top=ny+'px';
+    no.style.transform=`scale(${scale})`;
+    if(n===2) toast('🤏','Frequent Flyer','The No button is shy too');
+    // after a few dodges, reveal the honest exit more prominently
+    if(n>=3) exit.classList.add('show');
+  }
+  // touch-first: trigger on the *attempt* to press, not hover
+  no.addEventListener('pointerdown', flee);
+  no.addEventListener('pointerenter', e=>{ if(matchMedia('(hover:hover)').matches) flee(e); });
+  no.addEventListener('click', e=>e.preventDefault());
+
+  yes.addEventListener('click', ()=>{ Sound.duck(0.25); celebrateAndGo(); });
+
+  exit.addEventListener('click', e=>{
+    e.preventDefault();
+    // a graceful, no-pressure real answer — never punishing
+    const ask=$('#ask');
+    ask.innerHTML = `<p class="script-line in r" style="opacity:1;transform:none;">No pressure at all.</p>
+      <p class="lead in r" style="opacity:1;transform:none;margin-top:14px;">
+      If it’s a no, that’s genuinely okay — no turbulence, no hard feelings. The gate stays friendly either way.
+      And if you ever change your mind, Flight XH-001 keeps a seat open for you.</p>
+      <p class="lead in r" style="opacity:1;transform:none;margin-top:16px;color:var(--gold-soft);">
+      But if part of you is curious… the gold button never actually left.</p>
+      <div class="btn-row" style="margin-top:26px;">
+        <button class="btn" id="yes2">Okay, I’m curious ✈</button>
+      </div>`;
+    $('#yes2').addEventListener('click', ()=>{ Sound.duck(0.25); celebrateAndGo(); });
+    haptic(10);
+  });
+})();
+
+function celebrateAndGo(){
+  haptic([10,40,10,40,30]);
+  flyPlane();
+  go(6);
+}
+
+/* ---------- CH6 celebration ---------- */
+function celebrateHook(){
+  // build barcode
+  const bc=$('#barcode'); bc.innerHTML='';
+  for(let i=0;i<46;i++){ const b=document.createElement('i');
+    b.style.width=(Math.random()<.5?2:4)+'px'; bc.appendChild(b); }
+  // stamp + confetti slightly after entry
+  setTimeout(()=>{ $('#stamp').classList.add('hit'); haptic([20,60]); }, 700);
+  setTimeout(()=>confetti(), 900);
+  setTimeout(()=>toast('🏆','Frequent Flyer · Platinum','First flight booked'), 1600);
+}
+
+/* ---------- confetti (light canvas) ---------- */
+function confetti(){
+  const c=$('#confetti'), x=c.getContext('2d');
+  c.width=innerWidth; c.height=innerHeight;
+  const cols=['#D4AF37','#EAF4FF','#e7cf86','#9db3cf','#f7b27a'];
+  const N=reduce?40:160;
+  let parts=Array.from({length:N},()=>({
+    x:Math.random()*c.width, y:-20-Math.random()*c.height*0.4,
+    s:6+Math.random()*8, c:cols[Math.floor(Math.random()*cols.length)],
+    vx:(Math.random()-0.5)*2, vy:2+Math.random()*3.5, a:Math.random()*6, va:(Math.random()-.5)*.3
+  }));
+  let frame=0;
+  (function loop(){ x.clearRect(0,0,c.width,c.height); frame++;
+    parts.forEach(p=>{ p.x+=p.vx; p.y+=p.vy; p.a+=p.va; p.vy+=0.02;
+      x.save(); x.translate(p.x,p.y); x.rotate(p.a); x.fillStyle=p.c;
+      x.fillRect(-p.s/2,-p.s/2,p.s,p.s*0.6); x.restore(); });
+    if(frame<260 && !reduce) requestAnimationFrame(loop); else x.clearRect(0,0,c.width,c.height);
+  })();
+}
+
+/* ---------- flying plane across ---------- */
+function flyPlane(){
+  const p=$('#fly-plane'); p.style.opacity=1;
+  p.animate([
+    {transform:'translateX(0) translateY(0) rotate(8deg)'},
+    {transform:`translateX(130vw) translateY(-30vh) rotate(8deg)`}
+  ],{duration:reduce?400:2200, easing:'cubic-bezier(.4,0,.2,1)'}).onfinish=()=>p.style.opacity=0;
+}
+
+let toastSeen=new Set();
+function toast(ic,title,desc){
+  const key=title+desc; if(toastSeen.has(key)) return; toastSeen.add(key);
+  const t=document.createElement('div'); t.className='toast';
+  t.innerHTML=`<span class="ic">${ic}</span><div><div class="tt">${title}</div><div class="td">${desc}</div></div>`;
+  $('#toast-wrap').appendChild(t);
+  requestAnimationFrame(()=>t.classList.add('show'));
+  haptic(6);
+  setTimeout(()=>{ t.classList.remove('show'); setTimeout(()=>t.remove(),600); }, 3200);
+}
+
+
+const jokes=[
+  "Why don’t pilots ever get lost? They always follow their heart-ing.",
+  "This plane runs on jet fuel and the off chance you say yes.",
+  "Cabin crew, prepare for an unscheduled increase in heartbeat.",
+  "We’ve reached cruising altitude. Coincidentally, so has my hope.",
+  "Black box recovered. It only contained your name."
+];
+const eggPlane=$('#egg-plane');
+function peekPlaneSoon(){
+  setTimeout(()=>{
+    eggPlane.style.left=(70+Math.random()*15)+'vw';
+    eggPlane.style.top=(60+Math.random()*25)+'vh';
+    eggPlane.classList.add('peek');
+  }, 6000);
+}
+eggPlane.addEventListener('click',()=>{
+  toast('✈️','Hidden flight found', jokes[Math.floor(Math.random()*jokes.length)]);
+  eggPlane.animate([
+    {transform:'rotate(0)'},{transform:'translate(-40px,-50px) rotate(-30deg)'},
+    {transform:'translate(-90px,10px) rotate(30deg)'},{transform:'rotate(0)'}
+  ],{duration:1200, easing:'ease-in-out'});
+  // reposition for re-discovery
+  setTimeout(()=>{ eggPlane.style.left=(10+Math.random()*80)+'vw'; eggPlane.style.top=(20+Math.random()*60)+'vh'; }, 1400);
+  haptic(10);
+});
+
+// 2) tap a drifting cloud for a hidden message
+const cloudMsgs=["psst — you look good in cloud white","seat 1A misses you already",
+  "altitude: high. expectations: higher.","somewhere up here, a yes is waiting"];
+$$('.cloud').forEach(cl=>{ cl.style.pointerEvents='auto'; cl.style.cursor='pointer';
+  cl.addEventListener('click',()=>{ toast('☁️','Cloud message', cloudMsgs[cl.dataset.secret % cloudMsgs.length]); });
+});
+
+// 3) konami-lite: triple-tap the logo region not needed; keep it light.
+
+/* keyboard: Enter advances where a primary button is focused (handled natively).
+   Esc does nothing destructive. */
+</script>
+</body>
+</html>
